@@ -179,7 +179,7 @@ Full detail in [`docs/architecture.md`](docs/architecture.md).
 ## Running it
 
 ```bash
-git clone <repo> && cd japan-second-trip
+git clone https://github.com/eishi0308/japan-second-trip.git && cd japan-second-trip
 make setup
 make dev
 ```
