@@ -1,0 +1,47 @@
+name: Daily update
+
+# Once a day, write today's date to docs/last-updated.txt and push it to main
+# as Eishi. Pushes made with GITHUB_TOKEN do not start other workflows, so this
+# never triggers CI or the AWS deploy.
+on:
+  schedule:
+    - cron: "17 23 * * *" # 23:17 UTC, mid-morning in Australia; GitHub may run it late
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 50
+
+      - name: Write today's date
+        run: date -u +%Y-%m-%d > docs/last-updated.txt
+
+      - name: Commit and push as Eishi
+        run: |
+          if git diff --quiet; then
+            echo "Already updated today."
+            exit 0
+          fi
+          # Reuse the email from Eishi's own commits so the push counts as theirs.
+          email=$(git log --author='^Eishi <' -1 --format=%ae)
+          if [ -z "$email" ]; then
+            echo "No earlier commit by Eishi found; refusing to commit under another name." >&2
+            exit 1
+          fi
+          export GIT_AUTHOR_NAME=Eishi GIT_COMMITTER_NAME=Eishi
+          export GIT_AUTHOR_EMAIL="$email" GIT_COMMITTER_EMAIL="$email"
+          git add docs/last-updated.txt
+          git commit -m "Update last-updated date to $(cat docs/last-updated.txt)"
+          git push origin HEAD:main
