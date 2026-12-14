@@ -30,7 +30,7 @@ jobs:
 
       - name: Commit and push as Eishi
         run: |
-          if git diff --quiet; then
+          if [ -z "$(git status --porcelain docs/last-updated.txt)" ]; then
             echo "Already updated today."
             exit 0
           fi
